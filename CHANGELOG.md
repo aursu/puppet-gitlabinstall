@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Release 1.22.0
+
+**Features**
+
+* Added `gitlabinstall::cleanup` — takes the GitLab Omnibus repository and the `/etc/gitlab` configuration tree off a host that does not run GitLab. When a host stops being a GitLab server the classes stop being declared, but the files stay on disk; Puppet removes only what it is told to remove. The repository half matters because the GitLab signing key is rotated periodically, so an orphaned copy expires and `apt update` then reports `EXPKEYSIG` and **silently reuses the previous index** — apt exits 0 even when a repository fails verification. The `/etc/gitlab` half matters more: it holds `gitlab-secrets.json` (database encryption keys, `secret_key_base`, OTP key, registry private key) plus a `config_backup/` archive of the same secrets going back years, none of which protects anything once GitLab is gone. Both editions (`ce`, `ee`) are named, along with the `.list.distUpgrade` / `.list.save` residue `do-release-upgrade` leaves and the keyring in both `keyrings/` and the older `trusted.gpg.d/` location. **The package and `/var/opt/gitlab` remain out of scope** — repository data has to be dealt with deliberately. `config => true` requires `repo => true` and the class fails the catalogue otherwise, because the repo resources are the only thing that makes this class a duplicate declaration on a host genuinely running GitLab; without them the `/etc/gitlab` removal would silently delete a live configuration directory.
+
+**Bugfixes**
+
+**Known Issues**
+
 ## Release 1.21.1
 
 **Bugfixes**
