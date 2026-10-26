@@ -115,6 +115,22 @@ describe 'gitlabinstall::gitlab' do
 
       it { is_expected.to compile }
 
+      if os_facts[:os]['family'] == 'RedHat'
+        it {
+          is_expected.to contain_yumrepo('gitlab_official_ce')
+            .with_gpgkey('https://packages.gitlab.com/gpgkey/gpg.key https://packages.gitlab.com/gpgkey/gitlab/3D645A26AB9FBD22.pub.gpg https://packages.gitlab.com/gpgkey/gitlab/CB947AD886C8E8FD.pub.gpg') # rubocop:disable Layout/LineLength
+        }
+
+        # 0 is what lsys::gitlab passes; it must reach the repository
+        context 'with repo_sslverify => 0' do
+          let(:params) do
+            super().merge(repo_sslverify: 0)
+          end
+
+          it { is_expected.to contain_yumrepo('gitlab_official_ce').with_sslverify(0) }
+        end
+      end
+
       context 'with remote container registry' do
         let(:pre_condition) do
           <<-PRECOND

@@ -414,10 +414,26 @@ class gitlabinstall::gitlab (
 
   $repo_name = "gitlab_official_${upstream_edition}"
 
+  # packages.gitlab.com serves the signing keys from new locations; puppet/gitlab
+  # still carries the old per-edition URLs
+  $repo_gpgkeys = [
+    'https://packages.gitlab.com/gpgkey/gpg.key',
+    'https://packages.gitlab.com/gpgkey/gitlab/3D645A26AB9FBD22.pub.gpg',
+    'https://packages.gitlab.com/gpgkey/gitlab/CB947AD886C8E8FD.pub.gpg',
+  ]
+
   if $repo_sslverify {
-    Yumrepo <| title == $repo_name |> {
+    $repository_configuration = {
       sslverify => $repo_sslverify,
     }
+  }
+  else {
+    $repository_configuration = {}
+  }
+
+  Yumrepo <| title == $repo_name |> {
+    *      => $repository_configuration,
+    gpgkey => join($repo_gpgkeys, ' '),
   }
 
   file { "/etc/yum.repos.d/${repo_name}.repo":
