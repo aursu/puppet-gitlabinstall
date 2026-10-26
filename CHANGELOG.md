@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Release 1.22.1
+
+**Features**
+
+**Bugfixes**
+
+* The Omnibus yum repository (`gitlab_official_<edition>`, still declared by `puppet/gitlab`) now gets the signing-key URLs packages.gitlab.com serves today — `https://packages.gitlab.com/gpgkey/gpg.key`, `…/gpgkey/gitlab/3D645A26AB9FBD22.pub.gpg` and `…/gpgkey/gitlab/CB947AD886C8E8FD.pub.gpg` — set as `gpgkey` through a resource collector in `gitlabinstall::gitlab`. `puppet/gitlab` carries the old per-edition URLs (`…/gitlab/gitlab-ce/gpgkey`, …) in v10.3.0 and still in v11.1.0, so bumping it does not help. The existing `sslverify` override is folded into the same collector; `repo_sslverify => 0` still reaches the repository. The repository name and ownership are unchanged.
+
+**Known Issues**
+
 ## Release 1.22.0
 
 **Features**
