@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Release 1.22.2
+
+**Features**
+
+**Bugfixes**
+
+* `File[internal_key]` in `gitlabinstall::external_registry` now sets `show_diff => false`. The file holds a private key - the agent host key (`source => "file://${hostprivkey}"`) or `registry_internal_key` - and Omnibus `gitlab-ctl reconfigure` can rewrite it with a key of its own, so the next agent run corrects it. Until now that correction printed the full diff of both private keys to the agent output and into the run report (`last_run_report.yaml`, PuppetDB). The diff is no longer shown; the `content changed` checksum line still is. `--no-show_diff` on the command line is not enough together with `--test`, so the fix belongs in the resource.
+
+**Known Issues**
+
 ## Release 1.22.1
 
 **Features**
