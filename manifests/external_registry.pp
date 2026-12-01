@@ -121,8 +121,9 @@ class gitlabinstall::external_registry (
 
   if $registry_internal_key {
     file { 'internal_key':
-      path    => $registry_key_path,
-      content => $registry_internal_key,
+      path      => $registry_key_path,
+      content   => $registry_internal_key,
+      show_diff => false,
     }
 
     $gitlab_registry = {
@@ -131,8 +132,9 @@ class gitlabinstall::external_registry (
   }
   else {
     file { 'internal_key':
-      path   => $registry_key_path,
-      source => "file://${hostprivkey}",
+      path      => $registry_key_path,
+      source    => "file://${hostprivkey}",
+      show_diff => false,
     }
 
     $gitlab_registry = {}
