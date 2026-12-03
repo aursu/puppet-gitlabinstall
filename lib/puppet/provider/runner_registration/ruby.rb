@@ -88,19 +88,24 @@ Puppet::Type.type(:runner_registration).provide(:ruby) do
       open_timeout: 5,
     ) do |http|
       http.request(req) do |res|
-        Puppet.debug("res: {res.code: #{res.code}, res.to_hash: #{res.to_hash}, res.body: #{res.body}}")
+        Puppet.debug("res: {res.code: #{res.code}}")
         return res.code, res.to_hash, res.body if res.is_a?(Net::HTTPSuccess)
 
         if res.is_a?(Net::HTTPRedirection)
           # stop redirection loop
           return nil if limit.zero?
 
-          # follow redirection
-          url = res['location']
+          # follow redirection: Location may be relative, and a request
+          # object is bound to its original path - build a new one
+          new_uri = URI.join(uri.to_s, res['location'])
 
-          Puppet.debug("location: {url: #{url}, header: #{header}}")
+          Puppet.debug("location: {url: #{new_uri}}")
 
-          return req_submit(URI(url), req, limit - 1)
+          new_req = req.class.new(new_uri)
+          req.each_header { |k, v| new_req[k] = v unless k.casecmp('host').zero? }
+          new_req.body = req.body
+
+          return req_submit(new_uri, new_req, limit - 1)
         end
 
         return res.code, res.to_hash, nil
@@ -127,7 +132,7 @@ Puppet::Type.type(:runner_registration).provide(:ruby) do
     req = Net::HTTP::Post.new(uri, header)
     req.body = data
 
-    Puppet.debug("url_post: {url: #{url}, req.body: #{data}}")
+    Puppet.debug("url_post: {url: #{url}}")
 
     req_submit(uri, req)
   end
@@ -138,7 +143,7 @@ Puppet::Type.type(:runner_registration).provide(:ruby) do
     req = Net::HTTP::Delete.new(uri, header)
     req.body = data
 
-    Puppet.debug("url_delete: {url: #{url}, req.body: #{data}}")
+    Puppet.debug("url_delete: {url: #{url}}")
 
     req_submit(uri, req)
   end
@@ -148,7 +153,7 @@ Puppet::Type.type(:runner_registration).provide(:ruby) do
     auth_data  = URI.encode_www_form(token: token)
     verify_url = "#{url}/api/v4/runners/verify"
 
-    Puppet.debug("auth_info: {url: #{url}, token: #{token}}")
+    Puppet.debug("auth_info: {url: #{url}}")
 
     url_post(verify_url, auth_data)
   end
@@ -166,13 +171,13 @@ Puppet::Type.type(:runner_registration).provide(:ruby) do
     reg_data = URI.encode_www_form(registration)
     reg_url = "#{url}/api/v4/runners"
 
-    Puppet.debug("register: {url: #{url}, registration: #{registration}}")
+    Puppet.debug("register: {url: #{url}, registration: #{registration.reject { |k, _v| k == :token }}}")
 
     # https://docs.gitlab.com/ee/api/runners.html#register-a-new-runner
     code, _header, body = url_post(reg_url, reg_data)
     auth_data           = JSON.parse(body) if body
 
-    Puppet.debug("register: {auth_data: #{auth_data}}")
+    Puppet.debug("register: {id: #{auth_data && auth_data['id']}}")
 
     return auth_data if code.to_i == 201 && auth_data['id'] && auth_data['token']
     {}
@@ -211,7 +216,9 @@ Puppet::Type.type(:runner_registration).provide(:ruby) do
   end
 
   def store_content
-    File.open(config_path, 'w') { |f| f.write(config_content) }
+    # config.toml holds the runner authentication token: owner-only
+    File.open(config_path, 'w', 0o600) { |f| f.write(config_content) }
+    File.chmod(0o600, config_path)
   end
 
   def runner_data
