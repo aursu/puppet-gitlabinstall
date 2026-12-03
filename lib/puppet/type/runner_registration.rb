@@ -64,6 +64,8 @@ Puppet::Type.newtype(:runner_registration) do
       raise ArgumentError, _('Registration token must be provided as a string.') unless value.is_a?(String)
       raise ArgumentError, _('Registration token could not be empty') if value.empty?
     end
+
+    sensitive true
   end
 
   newparam(:tag_list) do
@@ -140,6 +142,9 @@ Puppet::Type.newtype(:runner_registration) do
       raise ArgumentError, _('Authentication token must be provided as a string.') unless value.is_a?(String)
       raise ArgumentError, _('Authentication token could not be empty') if value.empty?
     end
+
+    # never print the token in change notices, reports or PuppetDB
+    sensitive true
   end
 
   newproperty(:executor) do
