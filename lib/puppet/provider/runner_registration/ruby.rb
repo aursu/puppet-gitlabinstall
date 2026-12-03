@@ -95,12 +95,17 @@ Puppet::Type.type(:runner_registration).provide(:ruby) do
           # stop redirection loop
           return nil if limit.zero?
 
-          # follow redirection
-          url = res['location']
+          # follow redirection: Location may be relative, and a request
+          # object is bound to its original path - build a new one
+          new_uri = URI.join(uri.to_s, res['location'])
 
-          Puppet.debug("location: {url: #{url}}")
+          Puppet.debug("location: {url: #{new_uri}}")
 
-          return req_submit(URI(url), req, limit - 1)
+          new_req = req.class.new(new_uri)
+          req.each_header { |k, v| new_req[k] = v unless k.casecmp('host').zero? }
+          new_req.body = req.body
+
+          return req_submit(new_uri, new_req, limit - 1)
         end
 
         return res.code, res.to_hash, nil
