@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## Release 1.22.3
+
+**Features**
+
+**Bugfixes**
+
+* `runner_registration`: `authentication_token` (property) and `registration_token` (parameter) are now `sensitive`. Until now, a token change printed `authentication_token changed '<old>' to '<new>'`, with both runner tokens in clear text, to the agent output and into the run report (`last_run_report.yaml`, PuppetDB). Change notices now show `[redacted]`.
+* `runner_registration` provider: debug output (`--debug`) no longer contains runner tokens. The request bodies, `/runners/verify` responses and registration payloads are no longer logged. The redirect debug line no longer references an undefined `header` variable, which raised `NameError` on an HTTP redirect.
+* `runner_registration` provider: `config.toml` is written with mode `0600`. It holds the runner authentication token, and was world-readable (`0644`) before. Existing files get the new mode on the next change the provider writes.
+
+**Known Issues**
+
 ## Release 1.22.2
 
 **Features**
